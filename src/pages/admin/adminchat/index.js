@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { FiArrowDown, FiArrowLeft, FiCheck, FiInfo, FiMail, FiMessageCircle, FiPackage, FiRefreshCw, FiSearch, FiSend, FiX } from "react-icons/fi";
 import { apiClient, buildAuthHeaders } from "utils/apiClient";
 import { quickProductMessage } from "utils/quickProducts";
+import { userOrigin } from "utils/router";
 import QuickProductPanel from "./QuickProductPanel";
 import useStaffProducts from "./useStaffProducts";
 import "./style.scss";
@@ -15,7 +16,6 @@ const dayKey = value => validDate(value) ? new Intl.DateTimeFormat("en-CA", { ti
 const time = value => validDate(value) ? new Date(value).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" }) : "";
 const day = value => !validDate(value) ? "" : dayKey(value) === dayKey(new Date()) ? "Hôm nay" : new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 const sessionTime = value => dayKey(value) === dayKey(new Date()) ? time(value) : validDate(value) ? new Date(value).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit" }) : "";
-const userOrigin = process.env.REACT_APP_USER_URL || `${window.location.protocol}//${window.location.hostname}:3000`;
 const isMobile = () => window.matchMedia("(max-width: 700px)").matches;
 const MessageText = ({ text }) => String(text || "").split(/(https?:\/\/[^\s<>]+)/g).map((part, index) => /^https?:\/\//.test(part) ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : <Fragment key={index}>{part}</Fragment>);
 

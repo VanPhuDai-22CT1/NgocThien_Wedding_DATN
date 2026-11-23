@@ -1,3 +1,13 @@
+const originOnPort = (port) => {
+    const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+    const url = new URL(origin);
+    url.port = port;
+    return url.origin;
+};
+
+export const userOrigin = process.env.REACT_APP_USER_URL || originOnPort("3000");
+export const adminOrigin = process.env.REACT_APP_ADMIN_URL || originOnPort("3001");
+
 export const ROUTERS = {
     USER: {
         HOME: "/",

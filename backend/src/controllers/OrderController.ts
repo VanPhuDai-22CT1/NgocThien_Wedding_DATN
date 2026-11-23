@@ -58,6 +58,7 @@ class OrderController {
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
       const order = await Order.findByPk(id as any, {
+        attributes: req.user?.role === 'admin' ? undefined : { exclude: ['payment_confirmed_by'] },
         include: [{ model: OrderItem, include: [Product] }],
       });
 
@@ -93,6 +94,14 @@ class OrderController {
 
       if (typeof customer_name !== 'string' || !customer_name.trim() || typeof phone !== 'string' || !/^[0-9+\-\s().]{8,20}$/.test(phone) || typeof event_date !== 'string' || !event_date) {
         return res.status(400).json({ success: false, message: 'Vui lòng nhập họ tên, số điện thoại và ngày cưới hợp lệ.' });
+      }
+
+      const eventLocation = typeof delivery_address === 'string' ? delivery_address.trim() : '';
+      if (!eventLocation) {
+        return res.status(400).json({ success: false, message: 'Vui lòng nhập địa điểm tổ chức.' });
+      }
+      if (eventLocation.length > 500) {
+        return res.status(400).json({ success: false, message: 'Địa điểm tổ chức tối đa 500 ký tự.' });
       }
 
       if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
@@ -164,10 +173,10 @@ class OrderController {
           total_amount: totalAmount,
           status: 'pending',
           payment_status: 'pending',
-          delivery_address,
+          delivery_address: eventLocation,
           phone,
           email,
-          payment_method,
+          payment_method: payment_method || 'cash',
           customer_name,
           event_date,
           note,
@@ -186,6 +195,7 @@ class OrderController {
           order_id: order.id,
           order_code: order.order_code,
           total_amount: order.total_amount,
+          payment_status: order.payment_status,
         },
       });
     } catch (error: any) {
@@ -233,6 +243,51 @@ class OrderController {
     }
   }
 
+  async approvePayment(req: AuthRequest, res: Response) {
+    const orderId = Number(req.params.id);
+    if (!Number.isSafeInteger(orderId) || orderId < 1) {
+      return res.status(400).json({ success: false, message: 'Mã đơn hàng không hợp lệ.' });
+    }
+
+    try {
+      const result = await sequelize.transaction(async (transaction) => {
+        const order = await Order.findByPk(orderId, { transaction, lock: transaction.LOCK.UPDATE });
+        if (!order) return { status: 404, message: 'Không tìm thấy đơn hàng.' };
+        if (order.payment_status === 'paid') return { status: 200, order, alreadyApproved: true };
+        if (order.status === 'cancelled') return { status: 409, message: 'Đơn đã hủy, không thể duyệt thanh toán.' };
+
+        const method = String(order.payment_method || '').trim().toLowerCase();
+        if (!['cash', 'bank', 'bank_transfer', 'transfer', 'online'].includes(method) || !(Number(order.total_amount) > 0)) {
+          return { status: 409, message: 'Đơn chưa có phương thức thanh toán hoặc số tiền hợp lệ.' };
+        }
+
+        const now = new Date(Math.floor(Date.now() / 1000) * 1000);
+        await order.update({
+          payment_status: 'paid',
+          payment_confirmed_at: now,
+          payment_confirmed_by: req.user!.id,
+          updated_at: now,
+        }, { transaction });
+        return { status: 200, order, alreadyApproved: false };
+      });
+
+      if (!result.order) return res.status(result.status).json({ success: false, message: result.message });
+      return res.json({
+        success: true,
+        already_approved: result.alreadyApproved,
+        data: {
+          order_id: result.order.id,
+          payment_status: result.order.payment_status,
+          payment_confirmed_at: result.order.payment_confirmed_at,
+          payment_confirmed_by: result.order.payment_confirmed_by,
+        },
+      });
+    } catch (error) {
+      console.error('Approve payment error:', error);
+      return res.status(500).json({ success: false, message: 'Chưa thể duyệt thanh toán. Vui lòng thử lại.' });
+    }
+  }
+
   async getUserOrders(req: AuthRequest, res: Response) {
     try {
       const { user_id } = req.params;
@@ -243,6 +298,7 @@ class OrderController {
 
       const orders = await Order.findAll({
         where: { user_id },
+        attributes: req.user?.role === 'admin' ? undefined : { exclude: ['payment_confirmed_by'] },
         include: [{ model: OrderItem, include: [Product] }],
         order: [['created_at', 'DESC']],
       });

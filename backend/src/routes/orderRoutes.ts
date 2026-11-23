@@ -16,5 +16,8 @@ router.post('/', authMiddleware, (req, res) => OrderController.createOrder(req, 
 router.put('/:id/status', authMiddleware, adminMiddleware, (req, res) =>
   OrderController.updateOrderStatus(req, res)
 );
+router.put('/:id/payment/approve', authMiddleware, adminMiddleware, (req, res) =>
+  OrderController.approvePayment(req, res)
+);
 
 export default router;

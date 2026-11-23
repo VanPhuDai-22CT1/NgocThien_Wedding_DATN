@@ -27,6 +27,8 @@ const ProductList = () => {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const demo = params.get("source") === "demo";
   const search = params.get("search") || "";
+  const [searchInput, setSearchInput] = useState(search);
+  const isComposingSearch = useRef(false);
   const category = params.get("category") || "";
   const color = params.get("color") || "";
   const price = params.get("price") || "";
@@ -36,6 +38,23 @@ const ProductList = () => {
     if (value) next.set(name, value); else next.delete(name);
     if (name !== "page") next.delete("page");
     setParams(next, { replace: name === "search" });
+  };
+  useEffect(() => {
+    if (!isComposingSearch.current) setSearchInput(search);
+  }, [search]);
+
+  const handleSearchChange = (event) => {
+    const value = event.currentTarget.value;
+    setSearchInput(value);
+    if (!isComposingSearch.current && !event.nativeEvent.isComposing && value !== search) {
+      change("search", value);
+    }
+  };
+  const handleSearchCompositionEnd = (event) => {
+    isComposingSearch.current = false;
+    const value = event.currentTarget.value;
+    setSearchInput(value);
+    if (value !== search) change("search", value);
   };
   const fetchProducts = useCallback(async (signal) => {
     setLoading(true); setError("");
@@ -102,7 +121,14 @@ const ProductList = () => {
         <div className="wc-results">
           <div className="wc-results-toolbar">
             {(demo || (!loading && !error)) && <p className="wc-result-count" aria-live="polite">{matches.length ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, matches.length)} trong ${matches.length} lựa chọn` : "0 lựa chọn"}{hasFilters && <button onClick={() => setParams(demo ? { source: "demo" } : {})}>Xóa bộ lọc</button>}</p>}
-            <div className="wc-search-row"><label className="wc-search"><span className="wc-sr-only">Tìm sản phẩm</span><input type="search" placeholder="Tìm sản phẩm, dịch vụ…" value={search} onChange={(e) => change("search", e.target.value)} /><span aria-hidden="true">⌕</span></label><label className="wc-sort"><span className="wc-sr-only">Sắp xếp</span><select aria-label="Sắp xếp" value={sort} onChange={(e) => change("sort", e.target.value)}><option value="newest">Mới nhất</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option></select></label></div>
+            <div className="wc-search-row"><label className="wc-search"><span className="wc-sr-only">Tìm sản phẩm</span><input
+              type="search"
+              placeholder="Tìm sản phẩm, dịch vụ…"
+              value={searchInput}
+              onChange={handleSearchChange}
+              onCompositionStart={() => { isComposingSearch.current = true; }}
+              onCompositionEnd={handleSearchCompositionEnd}
+            /><span aria-hidden="true">⌕</span></label><label className="wc-sort"><span className="wc-sr-only">Sắp xếp</span><select aria-label="Sắp xếp" value={sort} onChange={(e) => change("sort", e.target.value)}><option value="newest">Mới nhất</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option></select></label></div>
           </div>
           {!demo && loading ? <div className="wc-state" role="status">Đang tải những lựa chọn dành cho bạn…</div> : !demo && error ? <div className="wc-state" role="alert"><h2>Danh sách tạm thời chưa tải được</h2><p>{error}</p><button className="wc-button" onClick={() => fetchProducts()}>Thử lại</button></div> : <>
             {visible.length ? <div className="wc-grid">{visible.map((product) => <WeddingCard key={product.id} product={product} />)}</div> : <div className="wc-state"><h2>Chưa tìm thấy mẫu phù hợp</h2><p>Thử thay đổi tông màu, khoảng giá hoặc tìm bằng tên ngắn hơn.</p><button className="wc-button" onClick={() => setParams(demo ? { source: "demo" } : {})}>Xóa bộ lọc</button></div>}

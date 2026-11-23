@@ -186,11 +186,17 @@
 }
 @media (max-width: 480px) { .wc-grid { grid-template-columns: 1fr; }.wc-card-bottom { flex-direction: row; justify-content: space-between; flex-wrap: wrap; }.wc-card-copy h3 { font-size: 22px; }.wc-detail-assurance { flex-direction: column; }.wc-hero-copy h1 { font-size: 38px; } }
 @media (max-width: 760px) {
+  .wc-search input, .wc-sort select, .wc-field :is(input, select, textarea) { font-size: 16px; }
+  .wc-mobile-filter { min-height: 44px; }
   .master-layout:has(.wedding-catalog) {
     .header__top-inner { min-height: 42px; padding: 8px 20px; justify-content: flex-end; }
     .header__top-left { display: none; }
     .header__top-right { gap: 18px; a, button { font-size: 12px; white-space: nowrap; } }
   }
+}
+@media (max-width: 380px) {
+  .wc-search-row { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .wc-sort select { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .wc-card-photo img { transition: none; } }
 

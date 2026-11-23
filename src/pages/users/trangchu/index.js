@@ -147,11 +147,9 @@ useEffect(() => {
     return () => controller.abort();
   }, []);
 
-const addToCart = (productId) => {
+const addToCart = (selectedProduct) => {
+  const productId = selectedProduct.id;
   const userId = Number(getAuthItem("user_id"));
-  const selectedProduct = products.find(
-    (item) => Number(item.id) === Number(productId)
-  );
 
   if (!userId) {
     addGuestCartItem({
@@ -666,16 +664,16 @@ const addToCart = (productId) => {
                       />
 
                       <div className="product-actions">
-                        <Link to={`/chitietsanpham/${product.id}`}>
-                          <button className="action-btn view-btn" title="Xem chi tiết">
-                            <FaEye />
-                          </button>
+                        <Link to={`/chitietsanpham/${product.id}`} className="action-btn view-btn" aria-label={`Xem chi tiết ${product.name}`} title="Xem chi tiết">
+                          <FaEye aria-hidden="true" />
                         </Link>
 
                         <button
+                          type="button"
                           className="action-btn add-btn"
-                          onClick={() => addToCart(product.id)}
+                          onClick={() => addToCart(product)}
                           title="Thêm vào giỏ hàng"
+                          aria-label={`Thêm ${product.name} vào giỏ hàng`}
                         >
                           <FaShoppingCart />
                         </button>
@@ -756,16 +754,16 @@ const addToCart = (productId) => {
                       />
 
                       <div className="product-actions">
-                        <Link to={`/chitietsanpham/${product.id}`}>
-                          <button className="action-btn view-btn" title="Xem chi tiết">
-                            <FaEye />
-                          </button>
+                        <Link to={`/chitietsanpham/${product.id}`} className="action-btn view-btn" aria-label={`Xem chi tiết ${product.name}`} title="Xem chi tiết">
+                          <FaEye aria-hidden="true" />
                         </Link>
 
                         <button
+                          type="button"
                           className="action-btn add-btn"
-                          onClick={() => addToCart(product.id)}
+                          onClick={() => addToCart(product)}
                           title="Thêm vào giỏ hàng"
+                          aria-label={`Thêm ${product.name} vào giỏ hàng`}
                         >
                           <FaShoppingCart />
                         </button>

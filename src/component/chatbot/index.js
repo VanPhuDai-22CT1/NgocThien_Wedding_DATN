@@ -3,12 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import BrandWordmark from "component/BrandWordmark";
 import { apiClient } from "utils/apiClient";
 import { getAuthItem } from "utils/authStorage";
+import { createClientId } from "utils/clientId";
 import ChatMessage, { AssistantIcon } from "./ChatMessage";
 import "./style.scss";
 
+export const OPEN_WEDDING_CONSULTATION = "ngoc-thien:open-consultation";
+
 const welcome = () => [{ id: "welcome", role: "assistant", text: "Chào bạn, tôi là trợ lý của Ngọc Thiện Wedding. Tôi có thể tìm mẫu, đối chiếu giá trong danh mục và giúp bạn chuẩn bị ngày cưới. Bạn đang cần hỗ trợ điều gì?" }];
 const suggestions = ["Tư vấn trang trí gia tiên", "Tìm gói cưới theo ngân sách", "Xem mẫu mâm quả cưới hỏi", "Tìm hiểu quy trình đặt dịch vụ"];
-const uuid = () => window.crypto.randomUUID();
 const readHistory = (key) => {
   try {
     const items = JSON.parse(sessionStorage.getItem(key) || "null");
@@ -38,7 +40,7 @@ const readWorkspace = (key) => {
     if (threads?.length) return { threads, activeId: threads.some((thread) => thread.id === saved.activeId) ? saved.activeId : threads[0].id };
   } catch { /* Migrate the existing single conversation below. */ }
   let draft = ""; try { draft = sessionStorage.getItem(`${key}:draft`) || ""; } catch { /* Memory fallback. */ }
-  const thread = { id: uuid(), messages: readHistory(key), draft, updatedAt: new Date().toISOString() };
+  const thread = { id: createClientId(), messages: readHistory(key), draft, updatedAt: new Date().toISOString() };
   return { threads: [thread], activeId: thread.id };
 };
 const failureFor = (items) => items.at(-1)?.role === "user" ? items.at(-1).failure || { text: items.at(-1).text, userId: items.at(-1).id, history: historyFor(items.slice(0, -1)), message: "Tin nhắn trước chưa hoàn tất. Bạn có thể gửi lại.", mode: "ai" } : null;
@@ -74,10 +76,11 @@ function WeddingAssistant({ scope, pathname }) {
   const [viewport, setViewport] = useState({ height: window.innerHeight, offset: 0, top: 0 });
   const [supportSession] = useState(() => {
     const key = `nt_wedding_support_v2:${scope}`;
-    try { const value = localStorage.getItem(key); if (/^nt_[a-f0-9-]{36}$/i.test(value)) return value; const session = `nt_${uuid()}`; localStorage.setItem(key, session); return session; }
-    catch { return `nt_${uuid()}`; }
+    try { const value = localStorage.getItem(key); if (/^nt_[a-f0-9-]{36}$/i.test(value)) return value; const session = `nt_${createClientId()}`; localStorage.setItem(key, session); return session; }
+    catch { return `nt_${createClientId()}`; }
   });
   const launcher = useRef(null); const composer = useRef(null); const log = useRef(null);
+  const consultationTrigger = useRef(null);
   const wasOpen = useRef(false); const hadNav = useRef(false);
   const request = useRef(null); const busy = useRef(false); const alive = useRef(true); const autoScroll = useRef(true);
   const messages = mode === "ai" ? aiMessages : supportMessages;
@@ -85,7 +88,11 @@ function WeddingAssistant({ scope, pathname }) {
   const productMatch = pathname.match(/^\/chitietsanpham\/(\d+)$/);
   const productId = productMatch ? Number(productMatch[1]) : undefined;
   useLayoutEffect(() => {
-    if (!open && wasOpen.current) launcher.current?.focus();
+    if (!open && wasOpen.current) {
+      const trigger = consultationTrigger.current;
+      (trigger?.isConnected ? trigger : launcher.current)?.focus();
+      consultationTrigger.current = null;
+    }
     if (open && !navOpen && hadNav.current) menuButton.current?.focus();
     wasOpen.current = open; hadNav.current = navOpen;
   }, [open, navOpen]);
@@ -129,7 +136,7 @@ function WeddingAssistant({ scope, pathname }) {
     if (!composer.current) return;
     composer.current.style.height = "auto"; composer.current.style.height = `${Math.min(112, composer.current.scrollHeight)}px`;
   }, [input, open]);
-  const close = useCallback(() => { setOpen(false); setNavOpen(false); launcher.current?.focus(); }, []);
+  const close = useCallback(() => { setOpen(false); setNavOpen(false); }, []);
   useEffect(() => {
     if (!open) return;
     const outside = (event) => {
@@ -174,7 +181,7 @@ function WeddingAssistant({ scope, pathname }) {
 
   const ask = async (text, history, append = true, userId) => {
     if (busy.current) return;
-    const id = userId || uuid(); const controller = new AbortController(); request.current = controller;
+    const id = userId || createClientId(); const controller = new AbortController(); request.current = controller;
     busy.current = true; setPending(true); setFailure(null); setNotice(""); setFeedback(""); autoScroll.current = true;
     setInput((current) => current.trim() === text ? "" : current);
     setAiMessages((previous) => append ? [...previous, { id, role: "user", text, createdAt: new Date().toISOString() }] : previous.map((item) => item.id === id ? { ...item, failed: false, failure: null } : item));
@@ -183,7 +190,7 @@ function WeddingAssistant({ scope, pathname }) {
       if (!response.data.success || typeof response.data.data?.text !== "string") throw new Error();
       if (!alive.current || controller.signal.aborted) return;
       const answer = response.data.data;
-      const answerId = uuid(); const follow = autoScroll.current;
+      const answerId = createClientId(); const follow = autoScroll.current;
       if (follow) autoScroll.current = false;
       setAiMessages((previous) => [...previous, { ...answer, id: answerId, role: "assistant", createdAt: new Date().toISOString() }]); setNotice(answer.notice || "");
       if (follow) requestAnimationFrame(() => {
@@ -223,7 +230,17 @@ function WeddingAssistant({ scope, pathname }) {
     else if (failure?.mode === "ai" && failure.text === text) ask(text, failure.history, false, failure.userId);
     else ask(text, historyFor(aiMessages));
   };
-  const switchMode = (next) => { if (busy.current || next === mode) return; drafts.current[mode] = input; setInput(drafts.current[next]); setMode(next); setFeedback(""); setNavOpen(false); autoScroll.current = true; composer.current?.focus(); };
+  const switchMode = useCallback((next) => { if (busy.current || next === mode) return; drafts.current[mode] = input; setInput(drafts.current[next]); setMode(next); setFeedback(""); setNavOpen(false); autoScroll.current = true; composer.current?.focus(); }, [input, mode]);
+  useEffect(() => {
+    const openConsultation = (event) => {
+      consultationTrigger.current = event.detail;
+      switchMode("support");
+      setOpen(true);
+      composer.current?.focus();
+    };
+    window.addEventListener(OPEN_WEDDING_CONSULTATION, openConsultation);
+    return () => window.removeEventListener(OPEN_WEDDING_CONSULTATION, openConsultation);
+  }, [switchMode]);
   const openThread = (thread) => {
     if (busy.current) return;
     drafts.current[mode] = input;
@@ -233,7 +250,7 @@ function WeddingAssistant({ scope, pathname }) {
   };
   const clearAI = () => {
     if (busy.current) return;
-    const thread = { id: uuid(), messages: welcome(), draft: "", updatedAt: new Date().toISOString() };
+    const thread = { id: createClientId(), messages: welcome(), draft: "", updatedAt: new Date().toISOString() };
     archive.current = { ...archive.current, threads: [thread, ...archive.current.threads] };
     openThread(thread);
   };

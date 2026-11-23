@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { FiArrowUpRight, FiBell, FiCalendar, FiChevronRight, FiClock, FiCode, FiGrid, FiImage, FiLogOut, FiMenu, FiMessageSquare, FiMoon, FiPackage, FiSearch, FiShoppingBag, FiSun, FiUsers, FiX } from "react-icons/fi";
 import BrandWordmark from "component/BrandWordmark";
 import { getAuthItem, logoutAuthSession } from "utils/authStorage";
+import { userOrigin } from "utils/router";
 import useAdminTheme from "./useAdminTheme";
 import "./style.scss";
 
@@ -22,7 +23,6 @@ const groups = [
 ];
 const routes = groups.flatMap((group) => group.items);
 const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
-const userOrigin = process.env.REACT_APP_USER_URL || `${window.location.protocol}//${window.location.hostname}:3000`;
 
 export default function AdminShell({ children }) {
   const location = useLocation(); const navigate = useNavigate();

@@ -199,6 +199,8 @@ CREATE TABLE `orders` (
   `email` varchar(100) DEFAULT NULL,
   `payment_method` varchar(50) DEFAULT NULL,
   `payment_status` enum('pending','paid','failed') NOT NULL DEFAULT 'pending',
+  `payment_confirmed_at` datetime DEFAULT NULL,
+  `payment_confirmed_by` int DEFAULT NULL,
   `customer_name` varchar(255) DEFAULT NULL,
   `vendor_id` int(11) DEFAULT NULL,
   `cancel_reason` varchar(500) DEFAULT NULL,

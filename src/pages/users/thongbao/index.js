@@ -2,12 +2,14 @@ import React, { useState, useEffect, useCallback } from "react";
 import "./style.scss";
 import { getAuthItem } from "utils/authStorage";
 import { apiClient, buildAuthHeaders } from "utils/apiClient";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { money, paymentMethodLabel, paymentStatus } from "component/Checkout/shared";
 import { notify } from "utils/notify";
 
 const Notification = () => {
   const [consultations, setConsultations] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [orderError, setOrderError] = useState("");
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [selectedConsultation, setSelectedConsultation] = useState(null);
@@ -38,7 +40,7 @@ const Notification = () => {
   }, []);
 
   const fetchConsultations = useCallback(async () => {
-    if (!currentUserId) { setConsultations([]); setOrders([]); return; }
+    if (!currentUserId) { setConsultations([]); return; }
     try {
       setLoading(true);
       const res = await apiClient.get("/legacy", { params: { action: "getConsultations" } });
@@ -48,17 +50,6 @@ const Notification = () => {
         setConsultations(data.data);
       }
 
-      if (currentUserId) {
-        const orderRes = await apiClient.get(`/orders/user/${currentUserId}`, {
-          headers: buildAuthHeaders(),
-        });
-
-        if (orderRes.data?.success) {
-          setOrders(orderRes.data.orders || []);
-        }
-      } else {
-        setOrders([]);
-      }
     } catch (error) {
       console.error("Lỗi load dữ liệu:", error);
     } finally {
@@ -70,6 +61,38 @@ const Notification = () => {
     fetchConsultations();
   }, [fetchConsultations]);
 
+  useEffect(() => {
+    setOrders([]);
+    setOrderError("");
+    if (!currentUserId) return;
+    const controller = new AbortController();
+    let loadingOrders = false;
+    const refresh = async () => {
+      if (loadingOrders || document.visibilityState === "hidden") return;
+      loadingOrders = true;
+      try {
+        const response = await apiClient.get(`/orders/user/${currentUserId}`, { signal: controller.signal });
+        if (!response.data?.success || !Array.isArray(response.data.orders)) throw new Error();
+        if (!controller.signal.aborted) {
+          setOrders(response.data.orders);
+          setOrderError("");
+        }
+      } catch {
+        if (!controller.signal.aborted) setOrderError("Chưa thể cập nhật thông báo thanh toán. Hệ thống sẽ tự thử lại.");
+      } finally {
+        loadingOrders = false;
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [currentUserId]);
+
   const formatDate = (dateString) => {
     if (!dateString) return "";
     return new Date(dateString).toLocaleDateString("vi-VN");
@@ -77,7 +100,7 @@ const Notification = () => {
 
   const formatDateTime = (dateString) => {
     if (!dateString) return "-";
-    return new Date(dateString).toLocaleString("vi-VN");
+    return new Date(dateString).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
   };
 
   const getServiceList = (serviceValue) => {
@@ -322,20 +345,37 @@ const Notification = () => {
       created_at: order.created_at,
       total_amount: order.total_amount,
       payment_method: order.payment_method,
+      payment_status: paymentStatus(order.payment_status, order.status),
     };
   });
 
   const notificationItems = [...visibleOrders, ...visibleConsultations].sort(
     (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
   );
+  const paymentNotices = orders
+    .filter((order) => order.payment_status === "paid" && order.payment_confirmed_at)
+    .sort((a, b) => new Date(b.payment_confirmed_at) - new Date(a.payment_confirmed_at));
 
   return (
     <div className="notification-page">
       <div className="notification-container">
         <div className="header-block">
           <h2>Thông báo đặt tiệc</h2>
-          <p>Theo dõi yêu cầu đặt dịch vụ và các lịch tư vấn đã gửi cho Ngọc Thiện Wedding.</p>
+          <p>Theo dõi yêu cầu đặt dịch vụ, lịch tư vấn và thông báo duyệt thanh toán.</p>
         </div>
+
+        {orderError && <p role="status">{orderError}</p>}
+        {paymentNotices.length > 0 && <section className="payment-notices" aria-labelledby="payment-notices-title" aria-live="polite">
+          <h3 id="payment-notices-title">Thông báo thanh toán</h3>
+          {paymentNotices.map((order) => <article className="payment-notice" key={order.id}>
+            <div>
+              <h4>Thanh toán đã được xác nhận</h4>
+              <p>{order.order_code || `Đơn #${order.id}`} · {paymentMethodLabel(order.payment_method)} · <strong>{money(order.total_amount)}</strong></p>
+              <time dateTime={order.payment_confirmed_at}>{formatDateTime(order.payment_confirmed_at)}</time>
+            </div>
+            <Link to={`/hoadon/${order.id}`}>Xem hóa đơn</Link>
+          </article>)}
+        </section>}
 
         {location.state?.orderNotice && (
           <div className="order-notice-box">
@@ -405,6 +445,7 @@ const Notification = () => {
                       <span>Dịch vụ</span>
                         <b>{servicePreview}</b>
                     </div>
+                    {item.source === "order" && <div className="summary-line"><span>Thanh toán</span><b>{item.payment_status}</b></div>}
                   </div>
 
                   <button

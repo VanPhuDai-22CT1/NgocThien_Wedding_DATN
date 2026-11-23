@@ -1,4 +1,5 @@
 import { apiClient, buildAuthHeaders } from "utils/apiClient";
+import { createClientId } from "utils/clientId";
 
 const GUEST_CART_KEY = "guest_cart_items";
 
@@ -10,7 +11,7 @@ const normalizeItem = (item = {}) => {
 
   return {
     productId,
-    id: item.id || `guest-${window.crypto.randomUUID()}`,
+    id: item.id || `guest-${createClientId()}`,
     name: item.name || "Sản phẩm",
     price: Number(item.price || 0),
     quantity,

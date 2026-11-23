@@ -62,7 +62,16 @@ async function main() {
     await request(`/cart/${cart.data[0].id}`, { method: 'DELETE', token: other, expected: 403 });
 
     const eventDate = new Date(Date.now() + 10 * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const orderBody = { user_id: ids.users[1], customer_name: prefix, event_date: eventDate, note: 'QA booking note', items: [{ product_id: product.id, quantity: 2 }], payment_method: 'cash', phone: '0901234567' };
+    const orderBody = { user_id: ids.users[1], customer_name: prefix, event_date: eventDate, delivery_address: '  QA event location  ', note: 'QA booking note', items: [{ product_id: product.id, quantity: 2 }], payment_method: 'cash', phone: '0901234567' };
+    for (const delivery_address of [undefined, null, '', '   ', 123, 'x'.repeat(501)]) {
+      const rejected = await request('/orders', { method: 'POST', token: user, body: { ...orderBody, delivery_address }, expected: 400 });
+      assert.equal(rejected.success, false);
+      assert.match(rejected.message, /địa điểm tổ chức/i);
+    }
+    const missingDate = await request('/orders', { method: 'POST', token: user, body: { ...orderBody, event_date: undefined }, expected: 400 });
+    assert.equal(missingDate.success, false);
+    const [beforeBooking] = await db.execute('SELECT COUNT(*) AS count FROM orders WHERE user_id = ?', [ids.users[0]]);
+    assert.equal(Number(beforeBooking[0].count), 0);
     await request('/orders', { method: 'POST', token: user, body: { ...orderBody, items: [{ product_id: product.id, quantity: -1 }] }, expected: 400 });
     const order = await request('/orders', { method: 'POST', token: user, body: orderBody, expected: 201 });
     ids.orders.push(order.data.order_id);
@@ -79,22 +88,51 @@ async function main() {
     const detail = await request(`/orders/${ids.orders[0]}`, { token: user });
     assert.equal(detail.data.user_id, ids.users[0]);
     assert.equal(detail.data.event_date, eventDate);
+    assert.equal(detail.data.delivery_address, orderBody.delivery_address.trim());
     assert.equal(detail.data.note, orderBody.note);
     assert.equal(detail.data.customer_name, prefix);
     assert.equal(Number(detail.data.total_amount), 240000);
     assert.equal(detail.data.OrderItems.length, 1);
-    const secondOrder = await request('/orders', { method: 'POST', token: user, body: orderBody, expected: 201 });
+    const secondOrder = await request('/orders', { method: 'POST', token: user, body: { ...orderBody, payment_method: 'bank', payment_status: 'paid' }, expected: 201 });
     ids.orders.push(secondOrder.data.order_id);
     await request('/orders', { method: 'POST', token: user, body: orderBody, expected: 409 });
     await request(`/orders/${ids.orders[0]}`, { token: other, expected: 403 });
     await request(`/orders/user/${ids.users[0]}`, { token: other, expected: 403 });
     await request(`/orders/user/${ids.users[0]}`, { token: user });
     await request('/orders?page=1&limit=2', { token: admin });
+    const revenueBeforeApproval = (await request('/legacy?action=getDashboardStats', { token: admin })).total_revenue;
     await request(`/orders/${ids.orders[0]}/status`, { method: 'PUT', token: user, body: { status: 'delivered' }, expected: 403 });
     await request(`/orders/${ids.orders[0]}/status`, { method: 'PUT', token: admin, body: { status: 'delivered' } });
     const stats = await request('/legacy?action=getDashboardStats', { token: admin });
+    assert.equal(stats.total_revenue, revenueBeforeApproval);
     assert.equal(stats.months.length, 12);
     assert.equal(stats.monthly_revenue.length, 12);
+    for (const id of ids.orders) {
+      const unpaid = (await request(`/orders/${id}`, { token: user })).data;
+      assert.equal(unpaid.payment_status, 'pending');
+      assert.equal(unpaid.payment_confirmed_at, null);
+      await request(`/orders/${id}/payment/approve`, { method: 'PUT', expected: 401 });
+      await request(`/orders/${id}/payment/approve`, { method: 'PUT', token: user, expected: 403 });
+    }
+    await request(`/orders/${ids.orders[1]}/status`, { method: 'PUT', token: admin, body: { status: 'cancelled' } });
+    await request(`/orders/${ids.orders[1]}/payment/approve`, { method: 'PUT', token: admin, expected: 409 });
+    await request(`/orders/${ids.orders[1]}/status`, { method: 'PUT', token: admin, body: { status: 'pending' } });
+    const approveCash = () => request(`/orders/${ids.orders[0]}/payment/approve`, { method: 'PUT', token: admin });
+    const cashApprovals = await Promise.all([approveCash(), approveCash()]);
+    assert.equal(cashApprovals.filter((result) => !result.already_approved).length, 1);
+    assert.equal(cashApprovals[0].data.payment_confirmed_at, cashApprovals[1].data.payment_confirmed_at);
+    assert.equal(cashApprovals[0].data.payment_confirmed_by, ids.users[2]);
+    const bankApproval = await request(`/orders/${ids.orders[1]}/payment/approve`, { method: 'PUT', token: admin });
+    assert.equal(bankApproval.already_approved, false);
+    assert.equal(bankApproval.data.payment_status, 'paid');
+    const paymentNotifications = (await request(`/orders/user/${ids.users[0]}`, { token: user })).orders.filter((item) => ids.orders.includes(item.id));
+    assert.equal(paymentNotifications.length, 2);
+    assert(paymentNotifications.every((item) => item.payment_status === 'paid' && item.payment_confirmed_at && !('payment_confirmed_by' in item)));
+    assert.equal(paymentNotifications.find((item) => item.id === ids.orders[0]).status, 'delivered');
+    assert.equal(paymentNotifications.find((item) => item.id === ids.orders[1]).status, 'pending');
+    await request(`/orders/${ids.orders[0]}`, { token: other, expected: 403 });
+    await request('/legacy', { method: 'POST', token: admin, body: { action: 'deleteOrder', order_id: ids.orders[0] }, expected: 409 });
+    assert.equal((await request('/legacy?action=getDashboardStats', { token: admin })).total_revenue, revenueBeforeApproval + 480000);
     await request('/reviews', { method: 'POST', token: user, body: { productId: product.id, rating: 5, comment: prefix }, expected: 201 });
     assert.equal((await request(`/reviews/product/${product.id}/eligibility`, { token: user })).data.reason, 'already_reviewed');
     await request('/reviews', { method: 'POST', token: user, body: { productId: product.id, rating: 5 }, expected: 409 });

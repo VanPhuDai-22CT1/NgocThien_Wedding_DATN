@@ -46,7 +46,17 @@ export const bankConfigured = /^\d{6}$/.test(BANK.bin) && /^\d{4,30}$/.test(BANK
 const depositPercent = Number(process.env.REACT_APP_BANK_DEPOSIT_PERCENT);
 export const depositRate = process.env.REACT_APP_BANK_DEPOSIT_PERCENT?.trim() && depositPercent > 0 && depositPercent <= 100 ? depositPercent / 100 : null;
 export const orderStatus = (status) => ({ pending: "Chờ xác nhận", confirmed: "Đã xác nhận", processing: "Đang chuẩn bị", shipping: "Đang bàn giao", delivered: "Đã bàn giao", cancelled: "Đã hủy" })[status] || status || "Chưa cập nhật";
-export const paymentStatus = (status) => ({ paid: "Đã thanh toán", pending: "Chưa thanh toán", failed: "Thanh toán chưa thành công" })[status] || "Chưa cập nhật";
+export const paymentStatus = (status, orderState) => {
+  if (status === "paid") return "Đã thanh toán";
+  if (orderState === "cancelled") return "Đã dừng duyệt";
+  if (status === "failed") return "Thanh toán chưa thành công";
+  return "Chờ nhân viên duyệt";
+};
+export const isBankPayment = (method) => ["bank", "bank_transfer", "transfer", "online"].includes(String(method || "").trim().toLowerCase());
+export const paymentMethodLabel = (method) => {
+  if (isBankPayment(method)) return "Chuyển khoản ngân hàng";
+  return String(method || "").trim().toLowerCase() === "cash" ? "Tiền mặt" : "Chưa cập nhật";
+};
 
 export function CheckoutLayout({ step, title, description, children }) {
   return <main className="cx-page"><div className="cx-container"><nav className="cx-breadcrumb" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link><FiChevronRight aria-hidden="true" /><Link to="/giohang">Gói đã chọn</Link>{step > 1 && <><FiChevronRight aria-hidden="true" /><span>{step === 2 ? "Thông tin tổ chức" : "Thanh toán"}</span></>}</nav><div className="cx-heading"><h1>{title}</h1><p>{description}</p></div><ol className="cx-steps" aria-label="Các bước đặt dịch vụ">{["Giỏ hàng", "Thông tin tổ chức", "Thanh toán"].map((name, index) => <li key={name} aria-current={step === index + 1 ? "step" : undefined} className={step > index + 1 ? "is-complete" : ""}><span>{step > index + 1 ? <FiCheck aria-hidden="true" /> : index + 1}</span><strong>{name}</strong></li>)}</ol>{children}</div></main>;

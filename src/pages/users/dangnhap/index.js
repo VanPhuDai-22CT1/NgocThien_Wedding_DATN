@@ -3,13 +3,12 @@ import { Link, useLocation } from "react-router-dom";
 import { clearAuthSession, setAuthSession } from "utils/authStorage";
 import { mergeGuestCartToServer } from "utils/guestCart";
 import { apiClient } from "utils/apiClient";
+import { userOrigin, adminOrigin } from "utils/router";
 import AuthLayout, { AuthField, AuthMessage, emailValid, focusAuthError } from "component/AuthLayout";
 
 const LoginPage = () => {
   const location = useLocation();
   const returnSearch = new URLSearchParams(location.search).get("returnTo") === "/thanhtoan" ? "?returnTo=%2Fthanhtoan" : "";
-  const userOrigin = process.env.REACT_APP_USER_URL || "http://localhost:3000";
-  const adminOrigin = process.env.REACT_APP_ADMIN_URL || "http://localhost:3001";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});

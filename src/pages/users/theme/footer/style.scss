@@ -200,12 +200,20 @@
   }
 
   .footer__widget form .input-group-nested {
+    gap: 4px;
+
     input {
-      padding-right: 118px;
-      font-size: 12px;
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding-right: 8px;
+      font-size: 16px;
     }
 
     .button-submit {
+      position: static;
+      flex-shrink: 0;
+      min-height: 44px;
       padding: 0 14px;
       font-size: 11px;
     }

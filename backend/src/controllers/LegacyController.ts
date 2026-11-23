@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import Joi from 'joi';
 import { Op } from 'sequelize';
 import jwt from 'jsonwebtoken';
+import sequelize from '../config/database';
 import { sendPasswordResetOtp } from '../utils/mailer';
 import ConsultationController from './ConsultationController';
 import {
@@ -608,6 +609,8 @@ class LegacyController {
       phone: order.phone || '',
       payment_method: order.payment_method || '',
       payment_status: order.payment_status || 'pending',
+      payment_confirmed_at: order.payment_confirmed_at,
+      payment_confirmed_by: order.payment_confirmed_by,
       note: order.note || '',
       details: (order.OrderItems || []).map((item: any) => ({
         product_name: item.Product?.name || '',
@@ -632,8 +635,15 @@ class LegacyController {
 
   private async deleteOrder(req: Request, res: Response) {
     const orderId = (req.body as any).order_id;
-    await OrderItem.destroy({ where: { order_id: orderId } });
-    await Order.destroy({ where: { id: orderId } });
+    const deleted = await sequelize.transaction(async (transaction) => {
+      const order = await Order.findByPk(orderId, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!order) return true;
+      if (order.payment_status === 'paid') return false;
+      await OrderItem.destroy({ where: { order_id: orderId }, transaction });
+      await order.destroy({ transaction });
+      return true;
+    });
+    if (!deleted) return res.status(409).json({ success: false, message: 'Đơn đã xác nhận thanh toán cần được giữ lại để đối soát.' });
     return res.json({ success: true });
   }
 
@@ -647,19 +657,19 @@ class LegacyController {
 
     const orders = await Order.findAll();
     const totalOrders = orders.length;
-    const recognizedOrders = orders.filter((order: any) => order.status !== 'cancelled' && (order.status === 'delivered' || order.payment_status === 'paid'));
+    const recognizedOrders = orders.filter((order) => order.status !== 'cancelled' && order.payment_status === 'paid');
     const totalRevenue = recognizedOrders.reduce((sum, order: any) => sum + Number(order.total_amount || 0), 0);
     const now = new Date();
     const monthDates = Array.from({ length: 12 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 11 + index, 1));
     const months = monthDates.map((date) => `${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`);
     const monthlyRevenue = monthDates.map((month) => recognizedOrders.filter((order: any) => {
-      const date = new Date(order.created_at);
+      const date = new Date(order.payment_confirmed_at || order.created_at);
       return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
     }).reduce((sum, order: any) => sum + Number(order.total_amount || 0), 0));
     const completedOrders = orders.filter((item: any) => ['delivered', 'completed'].includes(String(item.status))).length;
     const pendingOrders = orders.filter((item: any) => ['pending', 'processing', 'confirmed', 'shipping'].includes(String(item.status))).length;
     const cancelledOrders = orders.filter((item: any) => String(item.status) === 'cancelled').length;
-    const onlineOrders = orders.filter((item: any) => ['bank', 'online', 'transfer'].includes(String(item.payment_method || '').toLowerCase()));
+    const onlineOrders = orders.filter((item) => ['bank', 'bank_transfer', 'online', 'transfer'].includes(String(item.payment_method || '').trim().toLowerCase()));
     const onlinePaymentRevenue = onlineOrders.filter((order: any) => order.payment_status === 'paid' && order.status !== 'cancelled').reduce((sum, order: any) => sum + Number(order.total_amount || 0), 0);
     const onlinePaymentRate = totalOrders > 0 ? Math.round((onlineOrders.length / totalOrders) * 100) : 0;
 

@@ -66,6 +66,7 @@ const Header = () => {
 
   const [showCategories, setShowCategories] = useState(false);
   const [searchText, setSearchText] = useState("");
+  const isComposingSearch = useRef(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useEffect(() => { setMobileMenuOpen(false); }, [location.pathname, location.hash]);
   const [username, setUsername] = useState("");
@@ -125,7 +126,9 @@ const Header = () => {
   }, [images.length]);
 
   useEffect(() => {
-    setSearchText(new URLSearchParams(location.search).get("search") || "");
+    if (!isComposingSearch.current) {
+      setSearchText(new URLSearchParams(location.search).get("search") || "");
+    }
   }, [location.pathname, location.search]);
 
   const goToServiceCategory = (category) => {
@@ -243,6 +246,7 @@ const Header = () => {
           <div className="header__actions">
           <form className="header__search" role="search" aria-label="Tìm kiếm trên website" onSubmit={(event) => {
             event.preventDefault();
+            if (isComposingSearch.current) return;
             const keyword = searchText.trim();
             navigate(keyword ? `${ROUTERS.USER.ProductsPage}?search=${encodeURIComponent(keyword)}` : ROUTERS.USER.ProductsPage);
             setMobileMenuOpen(false);
@@ -253,7 +257,12 @@ const Header = () => {
               placeholder="Tìm kiếm dịch vụ..."
               maxLength={120}
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) => setSearchText(event.currentTarget.value)}
+              onCompositionStart={() => { isComposingSearch.current = true; }}
+              onCompositionEnd={(event) => {
+                isComposingSearch.current = false;
+                setSearchText(event.currentTarget.value);
+              }}
             />
             <button
               type="submit"
@@ -274,22 +283,22 @@ const Header = () => {
               <button
                 type="button"
                 className="hero__categories__all"
+                aria-expanded={showCategories}
+                aria-controls="home-service-categories"
                 onClick={() => setShowCategories((prev) => !prev)}
               >
                 <FaBars /> Danh sách dịch vụ
               </button>
 
-              {showCategories && (
-                <ul>
-                  {serviceCategories.map((category) => (
-                    <li key={category}>
-                      <button type="button" onClick={() => goToServiceCategory(category)}>
-                        {category}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul id="home-service-categories" hidden={!showCategories}>
+                {serviceCategories.map((category) => (
+                  <li key={category}>
+                    <button type="button" onClick={() => goToServiceCategory(category)}>
+                      {category}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </aside>
 
             <div

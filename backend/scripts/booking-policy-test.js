@@ -11,10 +11,14 @@ const call = async (method, req) => {
   const res = { code: 200, status(code) { this.code = code; return this; }, json(value) { this.body = value; return this; } };
   await method(req, res); return res;
 };
-const now = Date.now;
+const RealDate = Date;
+const testTime = Date.parse('2026-11-17T16:30:00Z'); // 23:30 in Vietnam.
 (async () => {
  try {
-  Date.now = () => Date.parse('2026-11-17T16:30:00Z'); // 23:30 in Vietnam.
+  global.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [testTime])); }
+    static now() { return testTime; }
+  };
   mock(Product, 'findByPk', async () => ({ id: 99, name: 'QA Wedding package', price: 4500000, service_details: {} }));
   mock(Order, 'findAll', async () => []);
   mock(Consultation, 'findAll', async () => []);
@@ -22,7 +26,7 @@ const now = Date.now;
   mock(sequelize, 'transaction', async (_options, fn) => fn({ LOCK: { UPDATE: 'UPDATE' } }));
   mock(Order, 'create', async data => { const record = { ...data, id: nextId++, update: async function(values) { Object.assign(this, values); } }; saved.push(record); return record; });
   mock(Order, 'findByPk', async id => saved.find(record => record.id === Number(id)));
-  const body = { customer_name: 'QA Customer', phone: '0901234567', items: [{ product_id: 99, quantity: 1 }], payment_method: 'bank', payment_status: 'paid' };
+  const body = { customer_name: 'QA Customer', phone: '0901234567', delivery_address: 'Địa điểm kiểm thử', items: [{ product_id: 99, quantity: 1 }], payment_method: 'bank', payment_status: 'paid' };
   for (const date of ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-02-31']) {
     const result = await call(orders.createOrder.bind(orders), { user: { id: 7 }, body: { ...body, event_date: date } });
     assert.equal(result.code, 400, date); assert(result.body.message.includes('3 ngày'));
@@ -49,5 +53,5 @@ const now = Date.now;
   await call(orders.updateOrderStatus.bind(orders), { params: { id: saved[0].id }, body: { status: 'delivered' } });
   assert.equal(saved[0].payment_status, 'paid');
   console.log('PASS: 3-day booking boundary, old per-service dates rejected, transfer/cash accepted unpaid, client cannot mark paid, REST/legacy approval preserves payment status, admin export includes payment state. No database writes.');
- } finally { Date.now = now; for (const [object, key, value] of originals.reverse()) object[key] = value; await sequelize.close(); }
+ } finally { global.Date = RealDate; for (const [object, key, value] of originals.reverse()) object[key] = value; await sequelize.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

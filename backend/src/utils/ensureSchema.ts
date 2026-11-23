@@ -32,6 +32,8 @@ export const ensureSchema = async () => {
     customer_name: { type: DataTypes.STRING(255), allowNull: true },
     event_date: { type: DataTypes.DATEONLY, allowNull: true },
     note: { type: DataTypes.TEXT, allowNull: true },
+    payment_confirmed_at: { type: DataTypes.DATE, allowNull: true },
+    payment_confirmed_by: { type: DataTypes.INTEGER, allowNull: true },
   };
   for (const [name, definition] of Object.entries(orderColumns)) {
     if (!ordersTable[name]) await queryInterface.addColumn('orders', name, definition);

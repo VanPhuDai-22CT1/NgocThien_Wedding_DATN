@@ -444,6 +444,8 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
 
 .team-info-modal {
   width: min(840px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   background: #fff;
   border-radius: 20px;
   padding: 28px;
@@ -529,7 +531,7 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
 ====================================================== */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 30px;
 }
 
@@ -567,6 +569,7 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
   padding: 0;
   overflow: visible;
   position: relative;
+  min-width: 0;
   border: 1px solid #f0f0f0;
 }
 
@@ -618,7 +621,6 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
 
 .ai-grid {
   margin-top: 6px;
-  grid-template-columns: repeat(4, 1fr) !important;
 }
 
 .ai-empty {
@@ -823,7 +825,8 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
   opacity: 1;
 }
 /* Hover card thì icon hiện */
-.product-card:hover .product-actions {
+.product-card:hover .product-actions,
+.product-card:focus-within .product-actions {
   opacity: 1;
   transform: translate(-50%, 0);
 }
@@ -1070,7 +1073,7 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
 @media (max-width: 991px) {
   .commit-grid,
   .product-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .testimonial-list {
@@ -1090,7 +1093,7 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
   }
 
   .product-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
   }
 
@@ -1136,8 +1139,7 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
   }
 
   .product-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
 
   .product-card {
@@ -1145,8 +1147,13 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
   }
 
   .product-image-container {
-    height: 220px;
+    height: auto;
+    aspect-ratio: 4 / 3;
   }
+
+  .product-trust-row { gap: 6px 12px; flex-wrap: wrap; }
+  .commit-grid { gap: 12px; }
+  .commit-card { min-width: 0; padding: 14px 9px; overflow-wrap: anywhere; }
 
   .product-card h3 {
     font-size: 13px;
@@ -1162,6 +1169,36 @@ $gradient-main: linear-gradient(135deg, #b71c1c, #ff5252);
     padding: 6px 14px;
     font-size: 11px;
   }
+}
+
+@media (max-width: 360px) {
+  .home-page-shell .product-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 767px), (hover: none), (prefers-reduced-motion: reduce) {
+  .home-page-shell .reveal,
+  .home-page-shell .reveal .reveal-item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 767px), (hover: none) {
+  .home-page-shell .product-actions {
+    left: auto;
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .home-page-shell .product-actions .action-btn { width: 44px; height: 44px; }
+  .home-page-shell .product-card:is(:hover, :focus-within) .product-actions { transform: none; }
+  .home-page-shell .product-card:hover img,
+  .home-page-shell .action-btn:hover { transform: none; }
 }
 /* ======================================================
    FORCE TOÀN BỘ TIÊU ĐỀ MÀU ĐỎ (SANG TRỌNG)

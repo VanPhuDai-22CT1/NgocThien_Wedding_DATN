@@ -69,6 +69,8 @@ CREATE TABLE IF NOT EXISTS orders (
   email VARCHAR(100) NULL,
   payment_method VARCHAR(50) NULL,
   payment_status ENUM('pending', 'paid', 'failed') NOT NULL DEFAULT 'pending',
+  payment_confirmed_at DATETIME NULL,
+  payment_confirmed_by INT NULL,
   customer_name VARCHAR(255) NULL,
   vendor_id INT NULL,
   cancel_reason VARCHAR(500) NULL,

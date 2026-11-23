@@ -72,6 +72,31 @@
   gap: 18px;
 }
 
+.notification-page .payment-notices {
+  margin-bottom: 24px;
+  display: grid;
+  gap: 10px;
+
+  > h3 { margin: 0; font-size: 17px; }
+}
+
+.notification-page .payment-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 16px;
+  border: 1px solid #bbdcc6;
+  border-radius: 12px;
+  background: #f0faf3;
+  color: #1b5133;
+  overflow-wrap: anywhere;
+  h4, p { margin: 0 0 6px; }
+  time { font-size: 12px; }
+  a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; font-weight: 600; }
+}
+
 .notification-card {
   position: relative;
   overflow: hidden;

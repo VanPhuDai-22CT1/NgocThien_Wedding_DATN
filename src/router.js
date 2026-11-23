@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { ROUTERS } from "./utils/router";
+import { ROUTERS, userOrigin, adminOrigin } from "./utils/router";
 import { getAuthItem, getAuthSession } from "utils/authStorage";
 import PageLoadBoundary, { PageLoading } from "./component/PageLoadBoundary";
 import AdminShell from "./component/AdminShell";
@@ -38,9 +38,6 @@ const WorkScheduleManagement = lazy(() => import("./pages/admin/lichlamviec"));
 const isAdminHost =
   process.env.REACT_APP_APP_MODE === "admin" ||
   (typeof window !== "undefined" && ["3001", "3002"].includes(window.location.port));
-const userOrigin = process.env.REACT_APP_USER_URL || "http://localhost:3000";
-const adminOrigin = process.env.REACT_APP_ADMIN_URL || "http://localhost:3001";
-
 const redirectWithAuthSession = (url) => {
   if (typeof window === "undefined") return;
 

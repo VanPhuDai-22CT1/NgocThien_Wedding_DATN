@@ -12,6 +12,8 @@ class Order extends Model {
   public email!: string;
   public payment_method!: string;
   public payment_status!: string;
+  public payment_confirmed_at!: Date | null;
+  public payment_confirmed_by!: number | null;
   public customer_name!: string;
   public event_date!: string;
   public note!: string;
@@ -64,6 +66,8 @@ Order.init(
       type: DataTypes.ENUM('pending', 'paid', 'failed'),
       defaultValue: 'pending',
     },
+    payment_confirmed_at: { type: DataTypes.DATE, allowNull: true },
+    payment_confirmed_by: { type: DataTypes.INTEGER, allowNull: true },
     customer_name: { type: DataTypes.STRING(255), allowNull: true },
     event_date: { type: DataTypes.DATEONLY, allowNull: true },
     note: { type: DataTypes.TEXT, allowNull: true },

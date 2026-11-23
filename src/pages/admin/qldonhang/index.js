@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FaShoppingCart } from "react-icons/fa";
 import { FiChevronDown, FiChevronLeft, FiChevronRight, FiRefreshCw, FiSearch, FiTrash2 } from "react-icons/fi";
 import { apiClient, buildAuthHeaders } from "utils/apiClient";
+import { isBankPayment, paymentMethodLabel, paymentStatus } from "component/Checkout/shared";
 
 
 import { notify } from "utils/notify";
@@ -72,13 +73,10 @@ const formatDate = (date) =>
       })
     : "-";
 
-const formatPayment = (payment) => {
-  const normalized = String(payment || "").trim().toLowerCase();
-  if (normalized === "cash") return "Tiền mặt";
-  if (["bank", "online", "transfer"].includes(normalized)) return "Chuyển khoản";
-  return normalized ? payment : "Chưa chọn";
-};
-const paymentMeta = (status) => status === "paid" ? { label: "Đã thanh toán", tone: "paid" } : status === "failed" ? { label: "Thanh toán chưa thành công", tone: "failed" } : { label: "Chưa thanh toán", tone: "unpaid" };
+const paymentMeta = (order) => ({
+  label: paymentStatus(order.payment_status, normalizeOrderStatus(order.status)),
+  tone: order.payment_status === "paid" ? "paid" : order.payment_status === "failed" ? "failed" : "unpaid",
+});
 const PAGE_SIZE = 10;
 
 export default function OrderManagement() {
@@ -186,20 +184,47 @@ export default function OrderManagement() {
     }
   };
 
+  const approvePayment = async (order) => {
+    if (mutationBusy.current) return;
+    mutationBusy.current = true;
+    setSavingOrderId(order.order_id);
+    try {
+      const code = order.order_code || `#${order.order_id}`;
+      const method = paymentMethodLabel(order.payment_method).toLowerCase();
+      if (!await notify.confirm(`Xác nhận đã nhận đủ ${formatMoney(order.total)} bằng ${method} cho đơn ${code}?`, "Duyệt thanh toán", "Quay lại")) return;
+      const response = await apiClient.put(`/orders/${order.order_id}/payment/approve`);
+      const approved = response.data.data;
+      setOrders((previous) => previous.map((item) => item.order_id === order.order_id ? { ...item, ...approved } : item));
+      notify.success(response.data.already_approved ? "Khoản thanh toán đã được duyệt trước đó." : "Đã duyệt thanh toán. Khách hàng sẽ thấy thông báo trên website.");
+    } catch (err) {
+      notify.error(err.response?.data?.message || "Chưa thể xác nhận kết quả. Hãy làm mới danh sách đơn hàng trước khi thử lại.");
+    } finally {
+      mutationBusy.current = false;
+      setSavingOrderId(null);
+    }
+  };
+
   const totals = useMemo(() => {
     return orders.reduce(
       (acc, order) => {
         const status = normalizeOrderStatus(order.status);
         acc.total += 1;
         acc.revenue += Number(order.total || 0);
+        if (status !== "cancelled" && (order.payment_status || "pending") === "pending") acc.paymentPending += 1;
         acc[status] = (acc[status] || 0) + 1;
         return acc;
       },
-      { total: 0, revenue: 0, pending: 0, confirmed: 0, processing: 0, shipping: 0, delivered: 0, cancelled: 0 }
+      { total: 0, revenue: 0, paymentPending: 0, pending: 0, confirmed: 0, processing: 0, shipping: 0, delivered: 0, cancelled: 0 }
     );
   }, [orders]);
 
-  const visibleOrders = orders.filter((order) => (!filter || normalizeOrderStatus(order.status) === filter) && (!paymentFilter || (order.payment_status || "pending") === paymentFilter) && stripVietnameseMarks(`${order.order_id} ${order.order_code || ""} ${order.customer_name || ""} ${order.phone || ""} ${(order.details || []).map((item) => item.product_name).join(" ")}`).toLowerCase().includes(stripVietnameseMarks(search).trim().toLowerCase()));
+  const visibleOrders = orders.filter((order) => {
+    const status = normalizeOrderStatus(order.status);
+    if (filter && status !== filter) return false;
+    if (paymentFilter && ((order.payment_status || "pending") !== paymentFilter || (paymentFilter === "pending" && status === "cancelled"))) return false;
+    const searchableOrder = `${order.order_id} ${order.order_code || ""} ${order.customer_name || ""} ${order.phone || ""} ${(order.details || []).map((item) => item.product_name).join(" ")}`;
+    return stripVietnameseMarks(searchableOrder).toLowerCase().includes(stripVietnameseMarks(search).trim().toLowerCase());
+  });
   const pageCount = Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pageOrders = visibleOrders.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -231,7 +256,7 @@ export default function OrderManagement() {
           <div className="nt-order-filters">
             <label className="nt-order-search"><span>Tìm đơn hàng</span><div><FiSearch aria-hidden="true" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Mã đơn, tên khách, số điện thoại…" /></div></label>
             <label><span>Trạng thái đơn</span><select aria-label="Trạng thái đơn" value={filter} onChange={event => setFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{STATUS_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-            <label><span>Thanh toán</span><select aria-label="Thanh toán" value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}><option value="">Tất cả thanh toán</option><option value="pending">Chưa thanh toán</option><option value="paid">Đã thanh toán</option><option value="failed">Chưa thành công</option></select></label>
+            <label><span>Thanh toán</span><select aria-label="Thanh toán" value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}><option value="">Tất cả thanh toán</option><option value="pending">Chờ duyệt{loaded ? ` (${totals.paymentPending})` : ""}</option><option value="paid">Đã thanh toán</option><option value="failed">Chưa thành công</option></select></label>
             <button type="button" className="btn-outline" onClick={clearFilters} disabled={!search && !filter && !paymentFilter}>Xóa bộ lọc</button>
           </div>
 
@@ -242,7 +267,8 @@ export default function OrderManagement() {
             <div className="nt-order-rows" aria-busy={loading}>
               {pageOrders.map(order => {
                 const statusMeta = getStatusMeta(order.status);
-                const payment = paymentMeta(order.payment_status);
+                const payment = paymentMeta(order);
+                const canApprove = statusMeta.value !== "cancelled" && order.payment_status !== "paid" && Number(order.total) > 0 && (isBankPayment(order.payment_method) || paymentMethodLabel(order.payment_method) === "Tiền mặt");
                 const selectedStatus = pendingStatusByOrder[order.order_id] || normalizeOrderStatus(order.status);
                 const isDirty = selectedStatus !== normalizeOrderStatus(order.status);
                 const isSaving = savingOrderId === order.order_id;
@@ -260,13 +286,13 @@ export default function OrderManagement() {
                     <div className="nt-order-detail">
                       <div className="nt-order-detail-grid">
                         <section><h3>Thông tin khách hàng</h3><dl><div><dt>Họ tên</dt><dd>{order.customer_name || "Khách lẻ"}</dd></div><div><dt>Điện thoại</dt><dd>{order.phone ? <a href={`tel:${order.phone}`}>{order.phone}</a> : "Chưa cập nhật"}</dd></div>{order.email && <div><dt>Email</dt><dd>{order.email}</dd></div>}<div><dt>Ngày tổ chức</dt><dd>{order.event_date ? new Date(`${String(order.event_date).slice(0, 10)}T00:00:00`).toLocaleDateString("vi-VN") : "Chưa cập nhật"}</dd></div><div><dt>Địa điểm</dt><dd>{order.delivery_address || "Chưa cập nhật"}</dd></div>{order.note && <div><dt>Ghi chú</dt><dd className="nt-order-note">{order.note}</dd></div>}</dl></section>
-                        <section><h3>Thanh toán & đơn hàng</h3><dl>{order.order_code && <div><dt>Mã tham chiếu</dt><dd>{order.order_code}</dd></div>}<div><dt>Phương thức</dt><dd>{formatPayment(order.payment_method)}</dd></div><div><dt>Thanh toán</dt><dd><span className={`nt-order-payment ${payment.tone}`}>{payment.label}</span></dd></div><div><dt>Tổng giá trị</dt><dd className="nt-order-total">{formatMoney(order.total)}</dd></div><div><dt>Cập nhật</dt><dd>{formatDate(order.updated_at)}</dd></div></dl><p className="nt-order-payment-hint">Xác nhận đơn hàng không đồng nghĩa với xác nhận đã nhận tiền.</p></section>
+                        <section><h3>Thanh toán & đơn hàng</h3><dl>{order.order_code && <div><dt>Mã tham chiếu</dt><dd>{order.order_code}</dd></div>}<div><dt>Phương thức</dt><dd>{paymentMethodLabel(order.payment_method)}</dd></div><div><dt>Thanh toán</dt><dd><span className={`nt-order-payment ${payment.tone}`}>{payment.label}</span></dd></div><div><dt>Tổng giá trị</dt><dd className="nt-order-total">{formatMoney(order.total)}</dd></div>{order.payment_confirmed_at && <div><dt>Duyệt lúc</dt><dd>{formatDate(order.payment_confirmed_at)}{order.payment_confirmed_by && ` · Nhân viên #${order.payment_confirmed_by}`}</dd></div>}</dl>{canApprove && <><p className="nt-order-payment-hint">Chỉ duyệt sau khi đối chiếu và nhận đủ tổng tiền của đơn.</p><button type="button" className="btn-primary nt-order-approve" onClick={() => approvePayment(order)} disabled={isBusy}>Duyệt thanh toán</button></>}</section>
                       </div>
                       <section className="nt-order-services"><h3>Dịch vụ trong đơn <span>({details.length})</span></h3>{details.length ? <ul>{details.map((item, index) => <li key={`${order.order_id}-${index}`}><span>{item.product_name || "Dịch vụ"}<small>Số lượng: {item.quantity || 1}</small></span><strong>{formatMoney(item.product_price)}<small>Đơn giá</small></strong></li>)}</ul> : <p>Chưa có thông tin chi tiết dịch vụ.</p>}</section>
                       <div className="nt-order-actions">
                         <label className="order-status"><span>Cập nhật trạng thái đơn</span><select value={selectedStatus} onChange={event => setPendingStatusByOrder(previous => ({ ...previous, [order.order_id]: event.target.value }))} disabled={isBusy}>{!STATUS_OPTIONS.some(item => item.value === selectedStatus) && <option value={selectedStatus}>{statusMeta.label}</option>}{STATUS_OPTIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
                         <button className="btn-save-status" type="button" onClick={() => updateStatus(order.order_id)} disabled={!isDirty || isBusy}>{isSaving ? "Đang xử lý…" : "Lưu trạng thái"}</button>
-                        <button className="btn-delete nt-order-delete" type="button" onClick={() => deleteOrder(order.order_id)} disabled={isBusy || normalizeOrderStatus(order.status) === "cancelled"}><FiTrash2 aria-hidden="true" />Xóa đơn</button>
+                        <button className="btn-delete nt-order-delete" type="button" onClick={() => deleteOrder(order.order_id)} disabled={isBusy || statusMeta.value === "cancelled" || order.payment_status === "paid"}><FiTrash2 aria-hidden="true" />Xóa đơn</button>
                       </div>
                     </div>
                   </details>

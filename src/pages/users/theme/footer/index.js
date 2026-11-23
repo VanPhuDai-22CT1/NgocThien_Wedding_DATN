@@ -54,7 +54,8 @@ const Footer = () => {
                                 <div className="input-group input-group-nested">
                                     <input
                                         type="email"
-                                        placeholder="Nhập email để nhận ưu đãi"
+                                        aria-label="Email nhận ưu đãi"
+                                        placeholder="Email của bạn"
                                         value={newsletterEmail}
                                         onChange={(e) => setNewsletterEmail(e.target.value)}
                                         required
