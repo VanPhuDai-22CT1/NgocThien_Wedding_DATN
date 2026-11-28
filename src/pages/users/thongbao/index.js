@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import "./style.scss";
 import { getAuthItem } from "utils/authStorage";
-import { apiClient, buildAuthHeaders } from "utils/apiClient";
+import { apiClient } from "utils/apiClient";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { money, paymentMethodLabel, paymentStatus } from "component/Checkout/shared";
 import { notify } from "utils/notify";
