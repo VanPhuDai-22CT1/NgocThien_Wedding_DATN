@@ -1,0 +1,139 @@
+﻿1
+00:00:00,000 --> 00:00:08,000
+Video giới thiệu website đặt dịch vụ cưới và không gian quản trị. Dữ liệu dùng trong video là dữ liệu mẫu.
+
+2
+00:00:08,000 --> 00:00:17,000
+Trang chủ giới thiệu dịch vụ cưới, các nhóm sản phẩm và lối tắt đến danh mục.
+
+3
+00:00:17,000 --> 00:00:24,000
+Trang Giới thiệu trình bày thông tin, hình ảnh và cách liên hệ với Ngọc Thiện Wedding.
+
+4
+00:00:24,000 --> 00:00:31,000
+Khách mới có thể đăng ký bằng email, mật khẩu và thông tin liên hệ.
+
+5
+00:00:31,000 --> 00:00:40,000
+Khi quên mật khẩu, khách nhập email để nhận mã OTP nếu máy chủ đã cấu hình SMTP.
+
+6
+00:00:40,000 --> 00:00:47,000
+Khách đã có tài khoản đăng nhập để lưu giỏ hàng và theo dõi các yêu cầu đã gửi.
+
+7
+00:00:47,000 --> 00:00:57,000
+Danh mục có tìm kiếm, bộ lọc danh mục, tông màu, khoảng giá, sắp xếp và phân trang.
+
+8
+00:00:57,000 --> 00:01:05,000
+Nhập “Gia tiên” để thu hẹp danh sách. Website hỗ trợ tìm kiếm không phân biệt dấu.
+
+9
+00:01:05,000 --> 00:01:11,000
+Danh mục mẫu cho phép xem trước phong cách và biểu mẫu yêu cầu bằng dữ liệu minh họa.
+
+10
+00:01:11,000 --> 00:01:18,000
+Ảnh chi tiết có thể phóng to và chuyển qua các góc chụp. Nhấn Escape để đóng.
+
+11
+00:01:18,000 --> 00:01:28,000
+Chọn loại gói, tông màu, số lượng, ngày và địa điểm. Giá hiển thị theo gói đã chọn.
+
+12
+00:01:28,000 --> 00:01:37,000
+Khách có thể gửi yêu cầu tư vấn hoặc báo giá, kèm quy mô, địa điểm và mong muốn riêng.
+
+13
+00:01:37,000 --> 00:01:42,000
+Yêu cầu tư vấn đã được tiếp nhận. Nhân viên sẽ kiểm tra trước khi xác nhận lịch phục vụ.
+
+14
+00:01:42,000 --> 00:01:52,000
+Giỏ hàng giữ tùy chọn đã chọn. Khách có thể đổi số lượng, bỏ mục hoặc chọn từng dịch vụ để đặt.
+
+15
+00:01:52,000 --> 00:02:03,000
+Nhập người đặt, điện thoại, ngày và địa điểm tổ chức. Hệ thống kiểm tra thông tin trước khi gửi.
+
+16
+00:02:03,000 --> 00:02:13,000
+Có thể chọn tiền mặt hoặc chuyển khoản. Mã VietQR và mức cọc hiển thị theo cấu hình của website.
+
+17
+00:02:13,000 --> 00:02:24,000
+Sau khi gửi đơn mẫu, website mở hóa đơn với mã đơn, tổng tiền và trạng thái. Có thể in hóa đơn.
+
+18
+00:02:24,000 --> 00:02:32,000
+Mục Đơn hàng hiển thị lịch sử đặt dịch vụ, trạng thái xử lý và thông tin thanh toán.
+
+19
+00:02:32,000 --> 00:02:39,000
+Trang chi tiết có phần đánh giá. Chỉ tài khoản có đơn đủ điều kiện mới đăng được nhận xét.
+
+20
+00:02:39,000 --> 00:02:47,000
+Mục Thông báo cập nhật tiến độ tư vấn và kết quả duyệt thanh toán. Khách có thể mở chi tiết.
+
+21
+00:02:47,000 --> 00:02:54,000
+Trang hồ sơ cho phép cập nhật thông tin liên hệ và ảnh đại diện, đồng thời mở nhanh lịch sử đơn.
+
+22
+00:02:54,000 --> 00:03:04,000
+Trợ lý Ngọc Thiện hỗ trợ tìm dịch vụ và giải đáp về cưới hỏi. Lịch sử trợ lý lưu theo phiên trình duyệt.
+
+23
+00:03:04,000 --> 00:03:12,000
+Khi cần trao đổi trực tiếp, khách chuyển sang Nhắn nhân viên và gửi câu hỏi ngay trong khung chat.
+
+24
+00:03:12,000 --> 00:03:23,000
+Tổng quan quản trị hiển thị số liệu, doanh thu, lịch sắp tới và xuất báo cáo theo kỳ.
+
+25
+00:03:23,000 --> 00:03:35,000
+Nhân viên lọc đơn, mở chi tiết, cập nhật tiến độ và duyệt thanh toán sau khi đối soát.
+
+26
+00:03:35,000 --> 00:03:44,000
+Lịch tư vấn nhận yêu cầu từ website. Quản trị viên có thể lọc, mở chi tiết và đổi trạng thái.
+
+27
+00:03:44,000 --> 00:03:53,000
+Lịch làm việc giúp theo dõi các lịch và sự kiện theo ngày để sắp xếp phục vụ.
+
+28
+00:03:53,000 --> 00:04:05,000
+Quản trị viên tạo, sửa hoặc xóa dịch vụ và cấu hình giá, danh mục, hình ảnh, loại gói và tông màu.
+
+29
+00:04:05,000 --> 00:04:13,000
+Trang Khách hàng hỗ trợ tìm tài khoản và quản lý hồ sơ, quyền truy cập hoặc trạng thái hoạt động.
+
+30
+00:04:13,000 --> 00:04:23,000
+Hộp thư quản trị tập trung các cuộc trò chuyện. Nhân viên có thể trả lời và gợi ý sản phẩm.
+
+31
+00:04:23,000 --> 00:04:29,000
+Nhân viên mở cuộc trò chuyện, trả lời từng khách và có thể đính kèm gợi ý dịch vụ.
+
+32
+00:04:29,000 --> 00:04:38,000
+Quản lý ảnh website cho phép cập nhật, xem trước và khôi phục ảnh đầu trang, thư viện và khu tư vấn.
+
+33
+00:04:38,000 --> 00:04:45,000
+Nhật ký ghi lại thao tác hệ thống và cho phép tra cứu hoạt động theo tài khoản.
+
+34
+00:04:45,000 --> 00:04:53,000
+Hồ sơ phát triển giới thiệu dự án. Thanh quản trị còn có tìm nhanh chức năng, chế độ tối và đăng xuất.
+
+35
+00:04:53,000 --> 00:05:00,000
+Khách đặt và theo dõi dịch vụ trên website. Nhân viên tiếp nhận và xử lý yêu cầu trong trang quản trị.
